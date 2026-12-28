@@ -4,6 +4,7 @@ import future.keywords.if
 import future.keywords.in
 import future.keywords.contains
 import data.eu_ai_act.classification
+import data.jurisdiction
 
 # ─────────────────────────────────────────────────────────────────────────────
 # EU AI Act — Article 14: Human Oversight
@@ -24,6 +25,7 @@ import data.eu_ai_act.classification
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   not input.oversight.human_in_loop_threshold
   msg := "Article 14(1): High-risk AI system must define the conditions under which a human must review before action is taken. Set oversight.human_in_loop_threshold."
@@ -34,6 +36,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   not input.oversight.override_mechanism
   msg := "Article 14(4)(d)-(e): High-risk AI system must define how a human can intervene, override, or halt the system. Set oversight.override_mechanism."
@@ -44,6 +47,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   not input.oversight.responsible_person
   msg := "Article 26(2): High-risk AI system must name the role or team responsible for human oversight. Set oversight.responsible_person."
@@ -55,6 +59,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   input.system.use_case_domain == "employment"
   not input.oversight.review_required_for_high_impact
   msg := "Article 14(4)(d) + Annex III: Employment AI must allow persons to review, question, and override automated decisions affecting individuals. Set oversight.review_required_for_high_impact = true."
@@ -65,6 +70,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   input.system.agent_type in {"semi_autonomous", "autonomous"}
   not input.oversight.autonomy_scope
@@ -77,6 +83,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   lower(trim_space(input.oversight.human_in_loop_threshold)) in {"none", "never", "n/a", "no"}
   msg := "Article 14: High-risk AI systems cannot declare human_in_loop_threshold = 'none'. Human oversight is mandatory."
@@ -87,6 +94,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   input.system.agent_type == "semi_autonomous"
   not input.oversight.human_in_loop_threshold
   msg := "Article 14 (advisory): Semi-autonomous agents should define human_in_loop_threshold even if not strictly high-risk. Best practice for all agentic systems."
@@ -97,6 +105,7 @@ warn contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   input.system.use_case_domain in {"credit_scoring", "healthcare_critical"}
   not input.oversight.review_required_for_high_impact
   msg := sprintf(

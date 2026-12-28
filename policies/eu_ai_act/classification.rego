@@ -3,6 +3,7 @@ package eu_ai_act.classification
 import future.keywords.if
 import future.keywords.in
 import future.keywords.contains
+import data.jurisdiction
 
 # ─────────────────────────────────────────────────────────────────────────────
 # EU AI Act — Annex III Auto-Classification
@@ -44,6 +45,7 @@ effective_risk_tier := input.system.risk_tier if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   input.system.risk_tier == "unacceptable"
   msg := "Article 5: System is declared 'unacceptable' risk. Deployment prohibited under EU AI Act."
 }
@@ -53,6 +55,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   input.system.risk_tier != "high"
   input.system.use_case_domain in annex_iii_domains
   msg := sprintf(
@@ -66,6 +69,7 @@ warn contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   effective_risk_tier == "high"
   input.system.agent_type in {"semi_autonomous", "autonomous"}
   msg := sprintf(
