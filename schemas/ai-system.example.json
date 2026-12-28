@@ -6,7 +6,7 @@
     "risk_tier": "high",
     "use_case_domain": "employment",
     "agent_type": "semi_autonomous",
-    "deployer": "Barclays PLC",
+    "deployer": "Example Company Ltd",
     "provider": "Anthropic",
     "description": "Screens CVs and ranks candidates for shortlisting. Output is a ranked list with scores presented to a human recruiter who makes the final decision.",
     "owner_team": "talent-acquisition-engineering",
@@ -25,7 +25,7 @@
   "logging": {
     "enabled": true,
     "retention_days": 365,
-    "storage_location": "s3://barclays-ai-audit-logs/talent-screening/",
+    "storage_location": "s3://example-ai-audit-logs/talent-screening/",
     "covers_inputs": true,
     "covers_outputs": true,
     "covers_human_overrides": true,
