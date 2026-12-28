@@ -17,7 +17,7 @@
     "training_data_documented": true,
     "bias_assessment_completed": true,
     "gdpr_lawful_basis": "legitimate_interests",
-    "data_provenance_url": "https://confluence.internal/ai-systems/talent-screening/data-card",
+    "data_provenance_url": "https://example.com/ai-systems/talent-screening/data-card",
     "personal_data_processed": true,
     "special_category_data": false
   },
@@ -51,7 +51,7 @@
   "risk_management": {
     "risk_management_documented": true,
     "residual_risks_identified": true,
-    "risk_assessment_url": "https://confluence.internal/ai-systems/talent-screening/risk-assessment",
+    "risk_assessment_url": "https://example.com/ai-systems/talent-screening/risk-assessment",
     "post_market_monitoring_plan": true,
     "incident_reporting_process": true
   },
