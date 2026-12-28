@@ -1,0 +1,35 @@
+# Copy this file to .github/workflows/eu-ai-act.yml in your own repo.
+# Copy the policies and schemas folders there too, and put ai-system.json in the main folder.
+name: EU AI Act check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  OPA_VERSION: "1.7.1"
+  CONFTEST_VERSION: "0.57.0"
+  MANIFEST: ai-system.json
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install OPA and Conftest
+        run: |
+          curl -fsSL -o /usr/local/bin/opa "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static"
+          chmod +x /usr/local/bin/opa
+          curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" | tar xz -C /usr/local/bin conftest
+
+      - name: Check the manifest against the schema
+        run: |
+          opa eval -d schemas/ai-system.schema.json -i "$MANIFEST" --format pretty 'json.match_schema(input, data)[1]'
+          opa eval --fail -d schemas/ai-system.schema.json -i "$MANIFEST" '[ok, _] := json.match_schema(input, data); ok'
+
+      - name: Check the manifest against the policies
+        run: conftest test "$MANIFEST" --policy policies/ --all-namespaces --output github

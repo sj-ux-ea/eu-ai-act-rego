@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/eu-ai-act-policies/schemas/ai-system.schema.json",
+  "$id": "https://github.com/sj-ux-ea/eu-ai-act-rego/schemas/ai-system.schema.json",
   "title": "AI System Manifest",
   "description": "Required declaration for every AI system subject to EU AI Act obligations. Commit this file alongside your service code. Evaluated by Conftest at PR time.",
   "type": "object",
@@ -15,7 +15,15 @@
   "properties": {
     "system": {
       "type": "object",
-      "required": ["id", "name", "version", "risk_tier", "use_case_domain", "agent_type", "deployer"],
+      "required": [
+        "id",
+        "name",
+        "version",
+        "risk_tier",
+        "use_case_domain",
+        "agent_type",
+        "deployer"
+      ],
       "properties": {
         "id": {
           "type": "string",
@@ -29,7 +37,12 @@
         },
         "risk_tier": {
           "type": "string",
-          "enum": ["minimal", "limited", "high", "unacceptable"],
+          "enum": [
+            "minimal",
+            "limited",
+            "high",
+            "unacceptable"
+          ],
           "description": "Declared risk tier. Annex III policy will auto-elevate if use_case_domain triggers high-risk."
         },
         "use_case_domain": {
@@ -57,7 +70,12 @@
         },
         "agent_type": {
           "type": "string",
-          "enum": ["none", "assisted", "semi_autonomous", "autonomous"],
+          "enum": [
+            "none",
+            "assisted",
+            "semi_autonomous",
+            "autonomous"
+          ],
           "description": "none = no agent; assisted = human drives, AI assists; semi_autonomous = AI acts within bounded scope; autonomous = AI acts without per-action approval"
         },
         "deployer": {
@@ -66,7 +84,7 @@
         },
         "provider": {
           "type": "string",
-          "description": "Model or system provider (e.g. Anthropic, OpenAI, internal). Optional but recommended."
+          "description": "Model or system provider. Optional but recommended."
         },
         "description": {
           "type": "string"
@@ -80,11 +98,14 @@
         }
       }
     },
-
     "data_governance": {
       "type": "object",
       "description": "Article 10 — Training and input data governance",
-      "required": ["training_data_documented", "bias_assessment_completed", "gdpr_lawful_basis"],
+      "required": [
+        "training_data_documented",
+        "bias_assessment_completed",
+        "gdpr_lawful_basis"
+      ],
       "properties": {
         "training_data_documented": {
           "type": "boolean",
@@ -96,7 +117,15 @@
         },
         "gdpr_lawful_basis": {
           "type": "string",
-          "enum": ["consent", "contract", "legal_obligation", "vital_interests", "public_task", "legitimate_interests", "not_applicable"],
+          "enum": [
+            "consent",
+            "contract",
+            "legal_obligation",
+            "vital_interests",
+            "public_task",
+            "legitimate_interests",
+            "not_applicable"
+          ],
           "description": "GDPR Article 6 lawful basis for personal data processed by this system."
         },
         "data_provenance_url": {
@@ -110,14 +139,21 @@
         "special_category_data": {
           "type": "boolean",
           "description": "GDPR Article 9 special category data (health, biometrics, race, etc.)."
+        },
+        "gdpr_article9_condition": {
+          "type": "string",
+          "description": "GDPR Article 9(2) condition, needed when special_category_data is true. E.g. explicit_consent."
         }
       }
     },
-
     "logging": {
       "type": "object",
       "description": "Article 12 — Record keeping and logging",
-      "required": ["enabled", "retention_days", "storage_location"],
+      "required": [
+        "enabled",
+        "retention_days",
+        "storage_location"
+      ],
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -125,8 +161,8 @@
         },
         "retention_days": {
           "type": "integer",
-          "minimum": 180,
-          "description": "Article 12(1): Minimum 6 months (180 days) log retention required."
+          "minimum": 1,
+          "description": "Days that logs are kept. High-risk systems need at least 180 (Articles 19(1) and 26(6)); the policy checks this."
         },
         "storage_location": {
           "type": "string",
@@ -150,11 +186,14 @@
         }
       }
     },
-
     "oversight": {
       "type": "object",
       "description": "Article 14 — Human oversight",
-      "required": ["human_in_loop_threshold", "override_mechanism", "responsible_person"],
+      "required": [
+        "human_in_loop_threshold",
+        "override_mechanism",
+        "responsible_person"
+      ],
       "properties": {
         "human_in_loop_threshold": {
           "type": "string",
@@ -162,15 +201,15 @@
         },
         "override_mechanism": {
           "type": "string",
-          "description": "Article 14(4)(b): How a human can intervene, override, or halt the system."
+          "description": "Article 14(4)(d)-(e): How a human can intervene, override, or halt the system."
         },
         "responsible_person": {
           "type": "string",
-          "description": "Article 14(4): Named role or team responsible for human oversight."
+          "description": "Article 26(2): Named role or team responsible for human oversight."
         },
         "review_required_for_high_impact": {
           "type": "boolean",
-          "description": "Article 14(5)(a): Individual with authority and competence can review, question, and override automated decisions."
+          "description": "Article 14(4)(d): Individual with authority and competence can review, question, and override automated decisions."
         },
         "autonomy_scope": {
           "type": "string",
@@ -178,11 +217,13 @@
         }
       }
     },
-
     "transparency": {
       "type": "object",
       "description": "Article 13 + Article 50 — Transparency and disclosure",
-      "required": ["ai_disclosure_implemented", "synthetic_content_labelled"],
+      "required": [
+        "ai_disclosure_implemented",
+        "synthetic_content_labelled"
+      ],
       "properties": {
         "ai_disclosure_implemented": {
           "type": "boolean",
@@ -206,11 +247,13 @@
         }
       }
     },
-
     "risk_management": {
       "type": "object",
       "description": "Article 9 — Risk management system",
-      "required": ["risk_management_documented", "residual_risks_identified"],
+      "required": [
+        "risk_management_documented",
+        "residual_risks_identified"
+      ],
       "properties": {
         "risk_management_documented": {
           "type": "boolean",
@@ -218,7 +261,7 @@
         },
         "residual_risks_identified": {
           "type": "boolean",
-          "description": "Article 9(2)(d): Residual risks evaluated and communicated to deployers."
+          "description": "Article 9(5): Residual risks evaluated and communicated to deployers."
         },
         "risk_assessment_url": {
           "type": "string",
@@ -234,7 +277,6 @@
         }
       }
     },
-
     "conformity": {
       "type": "object",
       "description": "Article 48/49 — Declaration of conformity and CE marking (high-risk only)",

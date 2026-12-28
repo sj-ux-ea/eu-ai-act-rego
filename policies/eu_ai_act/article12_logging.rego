@@ -9,7 +9,7 @@ import data.eu_ai_act.classification
 #
 # High-risk AI systems must:
 # - Automatically log events throughout operation
-# - Retain logs for minimum 6 months (180 days) — deployers
+# - Keep logs for at least 6 months (180 days here): Article 19 for providers, Article 26(6) for deployers
 # - Capture inputs, outputs, and human override events
 # - Logs must be retrievable for regulatory review
 #
@@ -38,11 +38,19 @@ deny contains msg if {
   classification.effective_risk_tier == "high"
   input.logging.enabled == true
   retention := input.logging.retention_days
+  is_number(retention)
   retention < minimum_retention_days
   msg := sprintf(
-    "Article 12(1): Log retention %v days is below the 180-day minimum required for high-risk AI systems. Update logging.retention_days >= 180.",
+    "Articles 19(1) and 26(6): Log retention %v days is below the 180-day minimum required for high-risk AI systems. Update logging.retention_days >= 180.",
     [retention]
   )
+}
+
+deny contains msg if {
+  classification.effective_risk_tier == "high"
+  input.logging.enabled == true
+  not is_number(object.get(input, ["logging", "retention_days"], null))
+  msg := "Articles 19(1) and 26(6): High-risk system must state how long logs are kept, as a number. Set logging.retention_days >= 180."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

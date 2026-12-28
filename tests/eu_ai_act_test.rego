@@ -1,10 +1,11 @@
-package eu_ai_act.article14_test
+package eu_ai_act_test
 
 import future.keywords.if
+import future.keywords.in
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Tests for Article 14 — Human Oversight
-# Run with: opa test policies/ -v
+# Tests for all the policies
+# Run with: opa test policies/ tests/ schemas/ -v
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Helper: fully compliant high-risk employment manifest
@@ -22,6 +23,7 @@ compliant_high_risk := {
     "training_data_documented": true,
     "bias_assessment_completed": true,
     "gdpr_lawful_basis": "legitimate_interests",
+    "data_provenance_url": "https://example.com/data-card",
     "personal_data_processed": true,
     "special_category_data": false
   },
@@ -51,7 +53,7 @@ compliant_high_risk := {
   "risk_management": {
     "risk_management_documented": true,
     "residual_risks_identified": true,
-    "risk_assessment_url": "https://docs.internal/risk",
+    "risk_assessment_url": "https://example.com/risk",
     "post_market_monitoring_plan": true,
     "incident_reporting_process": true
   },
@@ -175,7 +177,7 @@ test_deny_personal_data_no_lawful_basis if {
   count(denies) > 0
 }
 
-test_deny_special_category_with_legitimate_interests if {
+test_deny_special_category_without_article9_condition if {
   manifest := json.patch(compliant_high_risk, [
     {"op": "replace", "path": "/data_governance/special_category_data", "value": true},
     {"op": "replace", "path": "/data_governance/gdpr_lawful_basis", "value": "legitimate_interests"}
@@ -192,4 +194,97 @@ test_deny_unacceptable_risk_system if {
   ])
   denies := data.eu_ai_act.classification.deny with input as manifest
   count(denies) > 0
+}
+
+test_pass_special_category_with_article9_condition if {
+  manifest := json.patch(compliant_high_risk, [
+    {"op": "replace", "path": "/data_governance/special_category_data", "value": true},
+    {"op": "add", "path": "/data_governance/gdpr_article9_condition", "value": "explicit_consent"}
+  ])
+  count(data.eu_ai_act.article10.deny) == 0 with input as manifest
+}
+
+test_deny_personal_data_not_applicable if {
+  manifest := json.patch(compliant_high_risk, [{"op": "replace", "path": "/data_governance/gdpr_lawful_basis", "value": "not_applicable"}])
+  count(data.eu_ai_act.article10.deny) > 0 with input as manifest
+}
+
+test_deny_missing_retention if {
+  manifest := json.patch(compliant_high_risk, [{"op": "remove", "path": "/logging/retention_days"}])
+  count(data.eu_ai_act.article12.deny) > 0 with input as manifest
+}
+
+test_deny_retention_as_text if {
+  manifest := json.patch(compliant_high_risk, [{"op": "replace", "path": "/logging/retention_days", "value": "365"}])
+  count(data.eu_ai_act.article12.deny) > 0 with input as manifest
+}
+
+test_deny_no_oversight_any_spelling_or_agent if {
+  every threshold in ["none", "None", " NONE "] {
+    every agent in ["none", "assisted", "semi_autonomous", "autonomous"] {
+      manifest := json.patch(compliant_high_risk, [
+        {"op": "replace", "path": "/oversight/human_in_loop_threshold", "value": threshold},
+        {"op": "replace", "path": "/system/agent_type", "value": agent}
+      ])
+      count(data.eu_ai_act.article14.deny) > 0 with input as manifest
+    }
+  }
+}
+
+test_deny_semi_autonomous_no_autonomy_scope if {
+  manifest := json.patch(compliant_high_risk, [{"op": "remove", "path": "/oversight/autonomy_scope"}])
+  count(data.eu_ai_act.article14.deny) > 0 with input as manifest
+}
+
+# ─── Manifest checks ──────────────────────────────────────────────────────────
+
+test_manifest_complete_passes if {
+  count(data.eu_ai_act.manifest.deny) == 0 with input as compliant_high_risk
+}
+
+test_deny_empty_manifest if {
+  count(data.eu_ai_act.manifest.deny) > 0 with input as {}
+}
+
+test_deny_each_missing_section if {
+  every section in data.eu_ai_act.manifest.sections {
+    manifest := object.remove(compliant_high_risk, [section])
+    count(data.eu_ai_act.manifest.deny) > 0 with input as manifest
+  }
+}
+
+test_deny_each_missing_system_field if {
+  every field in data.eu_ai_act.manifest.system_fields {
+    manifest := json.remove(compliant_high_risk, [sprintf("system/%v", [field])])
+    count(data.eu_ai_act.manifest.deny) > 0 with input as manifest
+  }
+}
+
+test_deny_misspelt_domain if {
+  manifest := json.patch(compliant_high_risk, [{"op": "replace", "path": "/system/use_case_domain", "value": "Employment"}])
+  count(data.eu_ai_act.manifest.deny) > 0 with input as manifest
+}
+
+test_deny_blank_text if {
+  manifest := json.patch(compliant_high_risk, [{"op": "replace", "path": "/oversight/override_mechanism", "value": "  "}])
+  count(data.eu_ai_act.manifest.deny) > 0 with input as manifest
+}
+
+test_warn_other_domain if {
+  manifest := json.patch(compliant_high_risk, [{"op": "replace", "path": "/system/use_case_domain", "value": "other"}])
+  count(data.eu_ai_act.manifest.warn) > 0 with input as manifest
+}
+
+# The schema file is loaded as data, so the two lists cannot drift apart.
+test_allowed_values_match_schema if {
+  every field, values in data.eu_ai_act.manifest.allowed {
+    values == {v | some v in data.properties.system.properties[field].enum}
+  }
+}
+
+# The complete manifest should pass every article, not just one.
+test_complete_manifest_passes_all if {
+  every name in ["manifest", "classification", "article9", "article10", "article12", "article13_50", "article14"] {
+    count(data.eu_ai_act[name].deny) == 0 with input as compliant_high_risk
+  }
 }

@@ -1,215 +1,106 @@
-# eu-ai-act-policies
+# EU AI Act checks in Rego
 
-**Shift-left EU AI Act compliance using OPA/Rego.**
+I'm Shubhra, an enterprise architect. I have chaired architecture review boards, and AI use cases were among the things we reviewed. The same questions came up each time. Who can stop this system? Are the logs kept? Has anyone checked the data for bias?
 
-Enforce EU AI Act obligations at PR time, not audit time. Rego policy bundle + JSON schema + GitHub Actions workflow. Drop into any repo that ships AI systems.
+In April 2026 I started writing those questions down as code, so that a pull request could ask them before a review board had to. In December 2026 I went back over it, fixed the gaps I found and updated it for the new EU dates.
 
-> Full enforcement deadline: **August 2, 2026**. This is 3.5 months away.
+You describe your AI system in one JSON file. The policies read it and tell you which EU AI Act duties it doesn't meet yet.
 
----
+## Scope
 
-## What this is
-
-A policy-as-code library that translates EU AI Act articles into machine-executable Rego rules evaluated by [Conftest](https://www.conftest.dev/) and [OPA](https://www.openpolicyagent.org/).
-
-Every AI system deployer is required to maintain an AI inventory, classify systems by risk, enforce human oversight, enable logging, and implement transparency disclosures. This library makes those obligations testable in CI/CD — **blocking non-compliant deployments before they reach production**.
-
----
-
-## Coverage
-
-| Article | Obligation | Enforcement point |
-|---------|-----------|-------------------|
-| Art. 5  | Prohibited practices (unacceptable risk) | PR gate |
-| Art. 6 / Annex III | Auto-classification of high-risk domains | PR gate |
-| Art. 9  | Risk management system | PR gate |
-| Art. 10 | Data governance + GDPR stacking | PR gate |
-| Art. 12 | Logging + 180-day retention | PR gate + k8s admission |
-| Art. 13 | Transparency (instructions, limitations) | PR gate |
-| Art. 14 | Human oversight — critical for agentic AI | PR gate |
-| Art. 50 | AI disclosure + synthetic content labelling | PR gate |
-| Art. 72/73 | Post-market monitoring + incident reporting | PR gate |
-
----
-
-## Quick start
-
-### 1. Add your AI system manifest
-
-Create `ai-system.json` in your repo root (or alongside your service's deployment manifests). See `schemas/ai-system.example.json` for a complete example.
-
-```json
-{
-  "system": {
-    "id": "my-ai-system",
-    "name": "My AI System",
-    "version": "1.0.0",
-    "risk_tier": "high",
-    "use_case_domain": "employment",
-    "agent_type": "semi_autonomous",
-    "deployer": "Your Organisation"
-  },
-  "oversight": {
-    "human_in_loop_threshold": "All decisions affecting individuals require human review",
-    "override_mechanism": "Reviewer can exclude any AI recommendation",
-    "responsible_person": "Head of AI Governance"
-  },
-  "logging": {
-    "enabled": true,
-    "retention_days": 365,
-    "storage_location": "s3://your-audit-logs/"
-  }
-  ...
-}
+```mermaid
+flowchart LR
+  A[ai-system.json] --> B[Schema check]
+  B --> C[Manifest check]
+  C --> D{High-risk<br/>under Annex III?}
+  D -->|Yes| E[Articles 9, 10, 12, 13, 14]
+  D -->|Any system| F[Article 50 and GDPR checks]
+  E --> G[Pass, warn or block the pull request]
+  F --> G
 ```
 
-### 2. Run Conftest locally
+| Policy file | What it checks |
+|---|---|
+| `manifest.rego` | Every section and system field is filled in, with known values |
+| `classification.rego` | Raises the risk tier to high for Annex III areas, whatever the file says. Blocks systems declared as prohibited (Article 5) |
+| `article9_risk_management.rego` | Risk management, monitoring after launch (Article 72), incident reporting (Article 73) |
+| `article10_data_governance.rego` | Data documentation, bias checks and GDPR lawful basis |
+| `article12_logging.rego` | Logging is on and logs are kept for at least 180 days |
+| `article13_50_transparency.rego` | Instructions, known limits, telling people they are dealing with AI |
+| `article14_human_oversight.rego` | When a person reviews, how they can stop the system, and who is responsible |
+
+### What it can't do
+
+- It checks what you declare, not what the system really does. If the file is wrong, the result is wrong.
+- It finds a prohibited system only if you declare it as one.
+- The Annex III areas are broad here. All insurance counts as high-risk, for example, though the Act covers only some of it.
+- It doesn't cover Article 11 (technical documentation) or Article 15 (accuracy and security).
+- It is my reading of the Act, not legal advice.
+
+### Dates
+
+The Digital Omnibus on AI, Regulation (EU) 2026/1744, moved the high-risk dates in July 2026.
+
+| What | Applies from |
+|---|---|
+| Article 50, transparency | 2 August 2026 |
+| Article 50(2), marking AI-generated content, for systems on the market before 2 August 2026 | 2 December 2026 |
+| High-risk systems under Annex III | 2 December 2027 |
+| High-risk AI built into regulated products | 2 August 2028 |
+
+## Try it
+
+1. Install [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) and [Conftest](https://www.conftest.dev/install/).
+2. Run the example that passes:
+
+   ```bash
+   conftest test examples/passing.json --policy policies/ --all-namespaces
+   ```
+
+3. Run the one that fails, and read the messages:
+
+   ```bash
+   conftest test examples/failing.json --policy policies/ --all-namespaces
+   ```
+
+4. Copy `examples/passing.json` to `ai-system.json` in your own repo and describe your system.
+5. Copy the `policies` and `schemas` folders into your repo, and `workflow-template/eu-ai-act.yml` into `.github/workflows/`. Each pull request is then checked.
+
+To stop a merge when the check fails, make it a required check in your GitHub branch rules.
+
+The company and system in the examples are invented.
+
+## Reference
+
+Run the tests:
 
 ```bash
-# Install Conftest
-brew install conftest  # or download from github.com/open-policy-agent/conftest
-
-# Test your manifest
-conftest test ai-system.json --policy policies/ --all-namespaces
-
-# Example passing output:
-# PASS - ai-system.json - eu_ai_act.article14 - data.eu_ai_act.article14.deny is empty
-
-# Example failing output:
-# FAIL - ai-system.json - eu_ai_act.article14
-# Article 14(1): High-risk AI system must define human_in_loop_threshold
+opa test policies/ tests/ schemas/ -v
 ```
 
-### 3. Add the GitHub Actions workflow
-
-Copy `github/eu-ai-act.yml` to `.github/workflows/eu-ai-act.yml` in your repo.
-
-The workflow:
-- Triggers on any PR that modifies `ai-system.json`
-- Runs all Rego policies via Conftest
-- Runs OPA unit tests
-- Posts a compliance report as a PR comment
-- **Blocks merge if any DENY rules fire**
-- Warns (but does not block) on WARN rules
-
-### 4. Run OPA unit tests
+Check a file against the schema:
 
 ```bash
-# Install OPA
-brew install opa  # or download from openpolicyagent.org
-
-# Run all tests
-opa test policies/ tests/ -v
+opa eval --fail -d schemas/ai-system.schema.json -i ai-system.json '[ok, _] := json.match_schema(input, data); ok'
 ```
 
----
+Each policy is a package under `eu_ai_act` with two sets of messages: `deny` blocks and `warn` only warns.
 
-## Policy structure
-
-```
-policies/
-  eu_ai_act/
-    classification.rego         # Annex III auto-classification
-    article9_risk_management.rego
-    article10_data_governance.rego
-    article12_logging.rego
-    article13_50_transparency.rego
-    article14_human_oversight.rego  ← most critical for agentic AI
-
-tests/
-  eu_ai_act_test.rego           # OPA unit tests for all policies
-
-schemas/
-  ai-system.schema.json         # JSON Schema for the manifest
-  ai-system.example.json        # Fully populated example
-
-github/
-  eu-ai-act.yml                 # GitHub Actions workflow
-```
-
----
-
-## Agentic AI — Article 14 in focus
-
-The strictest policies apply to autonomous agents. Any `agent_type` of `autonomous` or `semi_autonomous` in a high-risk domain will be denied unless it declares:
-
-- `oversight.human_in_loop_threshold` — explicit condition triggering human review
-- `oversight.override_mechanism` — how a human can intervene or halt
-- `oversight.autonomy_scope` — exactly what the agent may do without per-action approval
-- `oversight.human_in_loop_threshold != "none"` — hard block on fully unsupervised agents
-
-This directly maps to Article 14(1), 14(4)(b), and 14(5)(a).
-
----
-
-## Annex III auto-classification
-
-Declaring `risk_tier: "minimal"` does not protect you from Annex III. If your `use_case_domain` is in the list below, the classification policy **automatically elevates** the effective risk tier to `high` and all high-risk policies apply:
-
-- `employment`
-- `credit_scoring`
-- `insurance`
-- `biometrics`
-- `education`
-- `law_enforcement`
-- `healthcare_critical`
-- `critical_infrastructure`
-- `migration_asylum`
-- `administration_of_justice`
-- `essential_public_services`
-
----
-
-## Kubernetes admission (Article 12)
-
-For runtime enforcement at deploy time, the Article 12 policy includes a commented-out OPA Gatekeeper `ConstraintTemplate` variant. Pods with label `eu-ai-act/risk-tier: high` that lack the annotation `eu-ai-act/log-retention-days >= 180` will be denied admission.
-
-See `policies/eu_ai_act/article12_logging.rego` for the commented k8s variant.
-
----
-
-## GDPR stacking
-
-GDPR and the EU AI Act apply simultaneously. The Article 10 policy enforces:
-
-- `gdpr_lawful_basis` is required when `personal_data_processed: true`
-- `legitimate_interests` is blocked as a basis when `special_category_data: true` (GDPR Art. 9)
-
-Fines are additive: EU AI Act (€15M / 3% turnover) + GDPR (€20M / 4% turnover).
-
----
-
-## Extending for your organisation
-
-Fork this repo and add an `extensions/` directory for organisation-specific policies:
+To add your own rule, put a new file in `policies/`:
 
 ```rego
-package my_org.ai_extensions
+package my_company.ai
 
 import data.eu_ai_act.classification
+import rego.v1
 
-# Example: Require ARB approval reference for all high-risk systems
 deny contains msg if {
   classification.effective_risk_tier == "high"
-  not input.system.arb_approval_id
-  msg := "Internal: High-risk AI systems require ARB approval ID before deployment."
+  not input.system.approval_id
+  msg := "High-risk systems need an approval ID from the review board."
 }
 ```
 
----
+## Licence
 
-## Contributing
-
-PRs welcome for:
-- Additional article coverage (Art. 11 technical documentation, Art. 15 accuracy)
-- Gatekeeper ConstraintTemplate manifests
-- GitLab CI / Jenkins / Azure DevOps workflow variants
-- Policy bundles for sector-specific extensions (financial services, healthcare)
-
----
-
-## Disclaimer
-
-This policy library is a practitioner tool to help teams implement shift-left EU AI Act compliance controls. It is not legal advice. Policy interpretations are based on the official EU AI Act text (Regulation (EU) 2024/1689). Consult qualified legal counsel for compliance decisions affecting your organisation.
-
-Enforcement deadline: **August 2, 2026** (high-risk systems and transparency obligations).
+MIT

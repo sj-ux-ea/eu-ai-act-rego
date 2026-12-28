@@ -36,7 +36,7 @@ deny contains msg if {
 deny contains msg if {
   classification.effective_risk_tier == "high"
   not input.oversight.override_mechanism
-  msg := "Article 14(4)(b): High-risk AI system must define how a human can intervene, override, or halt the system. Set oversight.override_mechanism."
+  msg := "Article 14(4)(d)-(e): High-risk AI system must define how a human can intervene, override, or halt the system. Set oversight.override_mechanism."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -46,18 +46,18 @@ deny contains msg if {
 deny contains msg if {
   classification.effective_risk_tier == "high"
   not input.oversight.responsible_person
-  msg := "Article 14(4): High-risk AI system must name the role or team responsible for human oversight. Set oversight.responsible_person."
+  msg := "Article 26(2): High-risk AI system must name the role or team responsible for human oversight. Set oversight.responsible_person."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DENY — employment domain: human review is mandatory for individual decisions
-# Article 14(5)(a) + Annex III: employment AI must allow review of decisions
+# Article 14(4)(d) + Annex III: a person must be able to disregard or reverse the output
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
   input.system.use_case_domain == "employment"
   not input.oversight.review_required_for_high_impact
-  msg := "Article 14(5)(a) + Annex III: Employment AI must allow persons to review, question, and override automated decisions affecting individuals. Set oversight.review_required_for_high_impact = true."
+  msg := "Article 14(4)(d) + Annex III: Employment AI must allow persons to review, question, and override automated decisions affecting individuals. Set oversight.review_required_for_high_impact = true."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -66,22 +66,20 @@ deny contains msg if {
 
 deny contains msg if {
   classification.effective_risk_tier == "high"
-  input.system.agent_type == "autonomous"
+  input.system.agent_type in {"semi_autonomous", "autonomous"}
   not input.oversight.autonomy_scope
-  msg := "Article 14: Autonomous agents in high-risk domains must explicitly declare the scope of autonomous action (what the agent may do without per-action human approval). Set oversight.autonomy_scope."
+  msg := "Article 14: Agents in high-risk domains must explicitly declare the scope of autonomous action (what the agent may do without per-action human approval). Set oversight.autonomy_scope."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# DENY — fully autonomous agents with NO oversight in high-risk domains
-# This is a hard block. An autonomous agent with no human-in-loop threshold
-# operating in credit, employment, healthcare etc. is non-compliant.
+# DENY — high-risk systems with no human oversight, whatever the agent type
+# "none", "None" and " NONE " are all treated the same.
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
   classification.effective_risk_tier == "high"
-  input.system.agent_type == "autonomous"
-  input.oversight.human_in_loop_threshold == "none"
-  msg := "Article 14: Autonomous agents in high-risk domains CANNOT declare human_in_loop_threshold = 'none'. Human oversight is mandatory."
+  lower(trim_space(input.oversight.human_in_loop_threshold)) in {"none", "never", "n/a", "no"}
+  msg := "Article 14: High-risk AI systems cannot declare human_in_loop_threshold = 'none'. Human oversight is mandatory."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -102,7 +100,7 @@ warn contains msg if {
   input.system.use_case_domain in {"credit_scoring", "healthcare_critical"}
   not input.oversight.review_required_for_high_impact
   msg := sprintf(
-    "Article 14(5): '%v' domain AI should allow individual decision review. Set oversight.review_required_for_high_impact = true.",
+    "Article 14(4)(d): '%v' domain AI should allow individual decision review. Set oversight.review_required_for_high_impact = true.",
     [input.system.use_case_domain]
   )
 }

@@ -18,7 +18,8 @@ import data.eu_ai_act.classification
 # - Chatbots must disclose they are AI
 # - AI-generated content must be labelled
 # - Deep fakes must be clearly marked
-# Effective: August 2026
+# Article 50 applies from 2 August 2026. Systems already on the market have until
+# 2 December 2026 for the Article 50(2) marking of synthetic content.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Systems that interact directly with users — Article 50 applies regardless of risk tier

@@ -26,7 +26,7 @@ deny contains msg if {
 deny contains msg if {
   classification.effective_risk_tier == "high"
   not input.risk_management.residual_risks_identified
-  msg := "Article 9(2)(d): Residual risks must be identified and communicated to deployers. Set risk_management.residual_risks_identified = true."
+  msg := "Article 9(5): Residual risks must be identified and communicated to deployers. Set risk_management.residual_risks_identified = true."
 }
 
 deny contains msg if {

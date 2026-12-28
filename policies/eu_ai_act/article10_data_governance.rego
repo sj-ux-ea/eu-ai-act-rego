@@ -73,10 +73,17 @@ deny contains msg if {
 # DENY — special category data (GDPR Art.9) triggers extra obligations
 # ─────────────────────────────────────────────────────────────────────────────
 
+# An Article 6 basis is not enough on its own. Article 9(2) needs a condition too.
 deny contains msg if {
   input.data_governance.special_category_data == true
-  input.data_governance.gdpr_lawful_basis == "legitimate_interests"
-  msg := "GDPR Article 9: Legitimate interests is NOT a valid basis for special category data. Use explicit consent, substantial public interest, or another Art.9(2) basis."
+  not input.data_governance.gdpr_article9_condition
+  msg := "GDPR Article 9(2): Special category data needs an Article 9(2) condition as well as an Article 6 basis. Set data_governance.gdpr_article9_condition, e.g. explicit_consent."
+}
+
+deny contains msg if {
+  input.data_governance.personal_data_processed == true
+  input.data_governance.gdpr_lawful_basis == "not_applicable"
+  msg := "GDPR Article 6: gdpr_lawful_basis cannot be 'not_applicable' when personal data is processed."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

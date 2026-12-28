@@ -10,3 +10,6 @@ Thumbs.db
 # OPA / Conftest output
 /tmp/
 conftest-results.json
+
+.env
+__pycache__/
