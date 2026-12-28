@@ -95,6 +95,19 @@
         "last_reviewed": {
           "type": "string",
           "format": "date"
+        },
+        "used_in": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "EU",
+              "IN"
+            ]
+          },
+          "description": "Where the system is used. Decides which law is checked. Treated as EU if left out."
         }
       }
     },
@@ -244,6 +257,38 @@
         "limitations_documented": {
           "type": "boolean",
           "description": "Article 13(3)(b): System limitations and foreseeable circumstances where performance degrades are documented."
+        },
+        "uses_emotion_recognition": {
+          "type": "boolean",
+          "description": "Article 50(3): The system recognises emotions."
+        },
+        "uses_biometric_categorisation": {
+          "type": "boolean",
+          "description": "Article 50(3): The system sorts people by biometric data."
+        },
+        "exposed_people_informed": {
+          "type": "boolean",
+          "description": "Article 50(3): People exposed to the system are told."
+        },
+        "creates_deepfakes": {
+          "type": "boolean",
+          "description": "Article 50(4): The system makes or alters images, audio or video that look real."
+        },
+        "deepfakes_disclosed": {
+          "type": "boolean",
+          "description": "Article 50(4): Deepfakes are disclosed as artificial."
+        },
+        "publishes_public_interest_text": {
+          "type": "boolean",
+          "description": "Article 50(4): The system writes published text on matters of public interest."
+        },
+        "public_text_disclosed": {
+          "type": "boolean",
+          "description": "Article 50(4): That text is disclosed as AI-written."
+        },
+        "public_text_editorial_review": {
+          "type": "boolean",
+          "description": "Article 50(4): A person reviews the text and someone holds editorial responsibility."
         }
       }
     },
@@ -293,6 +338,92 @@
         },
         "declaration_of_conformity_url": {
           "type": "string"
+        }
+      }
+    },
+    "content_risks": {
+      "type": "object",
+      "description": "Article 5(1)(ba) and (bb): bans that apply from 2 December 2026",
+      "additionalProperties": false,
+      "properties": {
+        "intended_for_intimate_content_without_consent": {
+          "type": "boolean",
+          "description": "Making intimate content of a person without consent is a purpose of the system."
+        },
+        "intended_for_child_abuse_material": {
+          "type": "boolean",
+          "description": "Making child sexual abuse material is a purpose of the system."
+        },
+        "could_produce_banned_content": {
+          "type": "boolean",
+          "description": "The system could foreseeably produce such content."
+        },
+        "safeguards_against_banned_content": {
+          "type": "boolean",
+          "description": "Adequate safeguards are in place, such as output filtering and refusal training."
+        }
+      }
+    },
+    "dpdp": {
+      "type": "object",
+      "description": "India: Digital Personal Data Protection Act, 2023 and Rules, 2025. Needed when used_in includes IN and personal data is processed.",
+      "additionalProperties": false,
+      "properties": {
+        "lawful_basis": {
+          "type": "string",
+          "enum": [
+            "consent",
+            "legitimate_use"
+          ],
+          "description": "Section 4: the two grounds the Act allows."
+        },
+        "legitimate_use_clause": {
+          "type": "string",
+          "description": "Section 7: which listed use applies, for example 7(i)."
+        },
+        "notice_given": {
+          "type": "boolean",
+          "description": "Section 5 and Rule 3: People get a clear notice."
+        },
+        "withdrawal_as_easy_as_consent": {
+          "type": "boolean",
+          "description": "Section 6(4)."
+        },
+        "encryption_or_masking": {
+          "type": "boolean",
+          "description": "Rule 6."
+        },
+        "access_controls": {
+          "type": "boolean",
+          "description": "Rule 6."
+        },
+        "backups": {
+          "type": "boolean",
+          "description": "Rule 6."
+        },
+        "breach_notice_to_people": {
+          "type": "boolean",
+          "description": "Rule 7: Affected people are told without delay."
+        },
+        "breach_report_to_board": {
+          "type": "boolean",
+          "description": "Rule 7: The Board is told without delay, with full details within 72 hours."
+        },
+        "erasure_process": {
+          "type": "boolean",
+          "description": "Section 8(7)."
+        },
+        "uses_children_data": {
+          "type": "boolean",
+          "description": "Section 9: The system uses data of anyone under 18."
+        },
+        "verifiable_parental_consent": {
+          "type": "boolean",
+          "description": "Section 9(1) and Rule 10."
+        },
+        "tracks_or_targets_children": {
+          "type": "boolean",
+          "description": "Section 9(3): Tracks children or shows them targeted ads."
         }
       }
     }

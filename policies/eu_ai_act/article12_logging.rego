@@ -3,6 +3,7 @@ package eu_ai_act.article12
 import future.keywords.if
 import future.keywords.contains
 import data.eu_ai_act.classification
+import data.jurisdiction
 
 # ─────────────────────────────────────────────────────────────────────────────
 # EU AI Act — Article 12: Record-Keeping and Logging
@@ -25,6 +26,7 @@ minimum_retention_days := 180
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   not input.logging.enabled
   msg := "Article 12(1): High-risk AI system must have automatic logging enabled. Set logging.enabled = true."
@@ -35,6 +37,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   input.logging.enabled == true
   retention := input.logging.retention_days
@@ -47,6 +50,7 @@ deny contains msg if {
 }
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   input.logging.enabled == true
   not is_number(object.get(input, ["logging", "retention_days"], null))
@@ -58,6 +62,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 deny contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   input.logging.enabled == true
   not input.logging.storage_location
@@ -69,6 +74,7 @@ deny contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   input.logging.enabled == true
   not input.logging.covers_outputs
@@ -80,6 +86,7 @@ warn contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   not input.logging.covers_human_overrides
   msg := "Article 12 + Article 14: Human override events should be logged (logging.covers_human_overrides). Essential for proving human oversight in audits."
@@ -90,6 +97,7 @@ warn contains msg if {
 # ─────────────────────────────────────────────────────────────────────────────
 
 warn contains msg if {
+  jurisdiction.eu
   classification.effective_risk_tier == "high"
   not input.logging.integrity_protected
   msg := "Article 12: Logs for high-risk AI systems should be tamper-evident / write-once (logging.integrity_protected). Unprotected logs may not be accepted as regulatory evidence."

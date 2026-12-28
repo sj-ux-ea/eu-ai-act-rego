@@ -26,12 +26,12 @@ jobs:
           curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" | tar xz -C /usr/local/bin conftest
 
       - name: Run the unit tests
-        run: opa test policies/ tests/ schemas/ -v
+        run: opa test policies/ tests/ schemas/ settings/ -v
 
       - name: The passing example matches the schema and passes
         run: |
           opa eval --fail -d schemas/ai-system.schema.json -i examples/passing.json '[ok, _] := json.match_schema(input, data); ok'
-          conftest test examples/passing.json --policy policies/ --all-namespaces
+          conftest test examples/passing.json --policy policies/ --data settings/ --all-namespaces
 
       - name: The failing example is blocked by both checks
         run: |
@@ -39,7 +39,18 @@ jobs:
             echo "failing.json should not match the schema"
             exit 1
           fi
-          if conftest test examples/failing.json --policy policies/ --all-namespaces; then
+          if conftest test examples/failing.json --policy policies/ --data settings/ --all-namespaces; then
             echo "failing.json should not have passed"
+            exit 1
+          fi
+
+      - name: The EU and India example passes with DPDP warnings, and fails in block mode
+        run: |
+          opa eval --fail -d schemas/ai-system.schema.json -i examples/eu-and-india.json '[ok, _] := json.match_schema(input, data); ok'
+          conftest test examples/eu-and-india.json --policy policies/ --data settings/ --all-namespaces
+          mkdir "$RUNNER_TEMP/block"
+          sed 's/"warn"/"block"/' settings/settings.json > "$RUNNER_TEMP/block/settings.json"
+          if conftest test examples/eu-and-india.json --policy policies/ --data "$RUNNER_TEMP/block/" --all-namespaces; then
+            echo "eu-and-india.json should fail in block mode"
             exit 1
           fi

@@ -54,6 +54,46 @@ deny contains msg if {
   msg := sprintf("Manifest: %v.%v is empty.", [section, field])
 }
 
+# These sections can be left out, but if present they must be filled in properly.
+deny contains msg if {
+  some section in {"content_risks", "dpdp", "conformity"}
+  value := input[section]
+  not is_object(value)
+  msg := sprintf("Manifest: section '%v' must be an object.", [section])
+}
+
+# "no" in quotes is text, and text counts as true. Yes/no answers must be true or false.
+deny contains msg if {
+  some section in sections | {"content_risks", "dpdp", "conformity"}
+  some field, value in input[section]
+  is_string(value)
+  lower(trim_space(value)) in {"yes", "no", "true", "false"}
+  msg := sprintf("Manifest: %v.%v is the text \"%v\". Use true or false without quotes, or describe it in words.", [section, field, value])
+}
+
+text_fields := {
+  "oversight": {"human_in_loop_threshold", "override_mechanism", "responsible_person", "autonomy_scope"},
+  "logging": {"storage_location"},
+  "data_governance": {"gdpr_lawful_basis", "gdpr_article9_condition", "data_provenance_url"},
+  "risk_management": {"risk_assessment_url"},
+  "dpdp": {"lawful_basis", "legitimate_use_clause"}
+}
+
+deny contains msg if {
+  some section, fields in text_fields
+  some field in fields
+  value := input[section][field]
+  not is_string(value)
+  msg := sprintf("Manifest: %v.%v must be text.", [section, field])
+}
+
+# A DPDP section with no "IN" would be skipped without anyone noticing.
+deny contains msg if {
+  input.dpdp
+  not "IN" in object.get(input, ["system", "used_in"], [])
+  msg := "Manifest: there is a dpdp section, but system.used_in does not include \"IN\", so DPDP would not be checked. Add \"IN\" or remove the section."
+}
+
 # "other" cannot be checked against Annex III, so a person has to look at it.
 warn contains msg if {
   input.system.use_case_domain == "other"
