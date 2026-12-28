@@ -4,7 +4,7 @@ I'm Shubhra, an enterprise architect. I have chaired architecture review boards,
 
 In April 2026 I started turning those questions into code with Claude, so that a pull request could ask them before a review board had to. In December 2026 I went back over it, fixed the gaps I found and updated it for the new EU dates. I also added India's data protection law, the DPDP Act, because the same system is often used in both places and the two laws ask for different things.
 
-You describe your AI system in one JSON file. The policies read it and tell you which duties it doesn't meet yet.
+You describe your AI system in one JSON file. The policies read it and tell you which duties it doesn't meet yet. They check what you declare, not what the system really does, so a pass is not proof.
 
 ## Scope
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ### What it can't do
 
-- It checks what you declare, not what the system really does. Anyone can write anything in the file, so a pass is not proof. Step 7 below makes a named person approve the answers.
+- It can't tell if an answer is true. Anyone can write anything in the file, so step 7 below makes a named person approve the answers.
 - It finds a prohibited system only if you declare it as one.
 - The Annex III areas are broad here. All insurance counts as high-risk, for example, though the Act covers only some of it.
 - It doesn't cover Article 11 (technical documentation) or Article 15 (accuracy and security).
@@ -93,7 +93,6 @@ DPDP checks only warn for now. To make them block, change `dpdp_mode` to `block`
 
 5. Copy `examples/passing.json` to `ai-system.json` in your own repo and describe your system.
 6. Copy the `policies`, `schemas` and `settings` folders into your repo, and `workflow-template/eu-ai-act.yml` into `.github/workflows/`. Each pull request is then checked.
-
 7. Protect it. In your repo's branch rules, make the check required. Then add a `.github/CODEOWNERS` file and require approval from code owners, so the team can't approve its own answers:
 
    ```
